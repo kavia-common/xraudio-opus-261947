@@ -38,6 +38,7 @@ typedef struct {
 
 static bool xraudio_opus_obj_is_valid(xraudio_opus_obj_t *obj);
 static inline void xraudio_opus_cmd_id_inc(uint8_t *cmd_id);
+static const char *opus_error_str(int error);
 
 void xraudio_opus_version(const char **name, const char **version, const char **branch, const char **commit_id) {
    if(name != NULL) {
@@ -169,9 +170,9 @@ int32_t xraudio_opus_decode(xraudio_opus_object_t object, uint8_t framed, uint8_
    int samples = opus_decode(obj->decoder, &inbuf[buf_index], buf_len, outbuf, outlen, 0);
    if(samples < 0) {
       if(framed) {
-         XLOGD_ERROR("failed to decode opus frame <%d>.  cmd id <0x%02X> len <%u>", samples, inbuf[0], inlen);
+         XLOGD_ERROR("failed to decode opus frame <%s>.  cmd id <0x%02X> len <%u>", opus_error_str(samples), inbuf[0], inlen);
       } else {
-         XLOGD_ERROR("failed to decode opus frame <%d>.  len <%u>", samples, inlen);
+         XLOGD_ERROR("failed to decode opus frame <%s>.  inlen <%u> outlen <%u>", opus_error_str(samples), inlen, outlen);
       }
       return(samples);
    }
@@ -203,7 +204,7 @@ bool xraudio_opus_reset(xraudio_opus_object_t object) {
    
    int rc = opus_decoder_ctl(obj->decoder, OPUS_RESET_STATE);
    if(rc != OPUS_OK) {
-      XLOGD_ERROR("unable to reset opus decoder state <%d>", rc);
+      XLOGD_ERROR("unable to reset opus decoder state <%s>", opus_error_str(rc));
       return(false);
    }
 
@@ -218,4 +219,17 @@ void xraudio_opus_destroy(xraudio_opus_object_t object) {
    }
    obj->identifier = 0;
    free(obj);
+}
+
+const char *opus_error_str(int error) {
+   switch(error) {
+      case OPUS_BAD_ARG:          return("OPUS_BAD_ARG");
+      case OPUS_BUFFER_TOO_SMALL: return("OPUS_BUFFER_TOO_SMALL");
+      case OPUS_INTERNAL_ERROR:   return("OPUS_INTERNAL_ERROR");
+      case OPUS_INVALID_PACKET:   return("OPUS_INVALID_PACKET");
+      case OPUS_UNIMPLEMENTED:    return("OPUS_UNIMPLEMENTED");
+      case OPUS_INVALID_STATE:    return("OPUS_INVALID_STATE");
+      case OPUS_ALLOC_FAIL:       return("OPUS_ALLOC_FAIL");
+   }
+   return("INVALID");
 }
